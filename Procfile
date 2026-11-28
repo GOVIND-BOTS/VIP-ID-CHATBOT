@@ -1,1 +1,1 @@
-worker: python3 AlexaAi.py
+worker: python AlexaAi.py
