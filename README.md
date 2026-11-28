@@ -1,34 +1,43 @@
-### 🌷𝐕𝐈𝐒𝐈𝐓𝐎𝐑𝐒🌷
+# VIP ID Chatbot
 
-<!--
-**THE-VIP-BOY-OP/THE-VIP-BOY-OP** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+A Telegram user-session chatbot that learns text and sticker replies in groups and reuses saved replies in private chats and groups. MongoDB stores learned replies and the VIP-chat exclusion list.
 
+## Runtime
 
-<p align="center">
-    <b>ᴠɪsɪᴛᴏʀs</b><br>
- -->    <img align="middle" src="https://profile-counter.glitch.me/THE-VIP-BOY-OP/count.svg" />
-</p>
+- Python 3.9+
+- Hydrogram (modern Pyrogram-compatible Telegram MTProto framework)
+- MongoDB
 
-<p align="center">
-<b>★ 𝗩𝗜𝗣 𝗜𝗗-𝗖𝗛𝗔𝗧𝗕𝗢𝗧 ★</b>
-</p>
+## Required environment variables
 
+| Variable | Description |
+| --- | --- |
+| `API_ID` | Telegram API ID from https://my.telegram.org |
+| `API_HASH` | Telegram API hash from https://my.telegram.org |
+| `SESSION_STRING` | Authorized Telegram user session string |
+| `MONGO_URL` | MongoDB connection URI |
+| `LOG_LEVEL` | Optional log level; defaults to `INFO` |
 
-<p align="center">
-  <img src="https://telegra.ph/file/b2b4fee33e6c7d2a5651a.jpg">
-</p>
-  ━━━━━━━━━━━━━━━━━━━━
+The old `SESSION_NAME` variable is still accepted as a temporary fallback. Rename it to `SESSION_STRING` when updating your deployment.
 
-<p align="center">
-<b>𝗗𝗘𝗣𝗟𝗢𝗬𝗠𝗘𝗡𝗧 𝗠𝗘𝗧𝗛𝗢𝗗𝗦</b>
-</p>
-<p align="center">
-<b>📍𝙵𝙾𝚁𝙺 𝚃𝙷𝙸𝚂 𝚁𝙴𝙿𝙾 𝙵𝙸𝚁𝚂𝚃📍</b>
-</p>
-<h3 align="center">
-    ─「 ᴅᴇᴩʟᴏʏ ᴏɴ ʜᴇʀᴏᴋᴜ 」─
-</h3>
+## Run locally
 
-<p align="center"><a href="https://dashboard.heroku.com/new?template=https://github.com/GOVIND-BOTS/VIP-ID-CHATBOT"> <img src="https://img.shields.io/badge/Deploy%20On%20Heroku-dark?style=for-the-badge&logo=heroku" width="220" height="38.45"/></a></p>
+1. Install Python 3.9 or newer.
+2. Install dependencies: `pip install -r requirements.txt`.
+3. Copy `sample.env` to `.env` and fill in the required values.
+4. Start the app: `python AlexaAi.py`.
 
-  ━━━━━━━━━━━━━━━━━━━━
+## Docker
+
+Build and run:
+
+```sh
+docker build -t vip-id-chatbot .
+docker run --env-file .env vip-id-chatbot
+```
+
+## Notes
+
+- Keep `API_HASH`, `SESSION_STRING`, and `MONGO_URL` private. Never commit real credentials.
+- The bot skips chats listed in the `VipDb.Vip` MongoDB collection.
+- Learned replies are stored in the `Word.WordDb` collection.
