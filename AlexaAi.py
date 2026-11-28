@@ -4,7 +4,7 @@ import random
 from typing import Optional, Tuple
 
 from dotenv import load_dotenv
-from hydrogram import Client, filters, idle
+from hydrogram import Client, filters
 from hydrogram.types import Message
 from pymongo import MongoClient
 from pymongo.collection import Collection
@@ -132,6 +132,13 @@ async def handle_message(client: Client, message: Message) -> None:
         return
 
     await send_saved_reply(client, message, key)
+
+
+@app.on_message(
+    filters.command("alive", prefixes=["/", ".", "?", "-"]) & filters.group
+)
+async def alive_command(client: Client, message: Message) -> None:
+    await message.reply_text("**VIP ID Chatbot is running.**")
 
 
 @app.on_message(
