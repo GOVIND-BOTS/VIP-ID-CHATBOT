@@ -1,9 +1,5 @@
-flask==2.1.1
-werkzeug==2.0.3
-aiohttp
-pyrogram==2.0.106
-pymongo
-requests
-dnspython
-tgcrypto==1.2.2
-python-dotenv
+hydrogram>=0.2.0,<0.3.0
+pymongo>=4.9,<5.0
+dnspython>=2.6,<3.0
+python-dotenv>=1.0,<2.0
+tgcrypto
