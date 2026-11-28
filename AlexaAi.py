@@ -1,258 +1,166 @@
-
-from pyrogram import Client, filters
-import asyncio
-from pyrogram.types import *
-from pymongo import MongoClient
-import requests
-import random
-from pyrogram.errors import (
-    PeerIdInvalid,
-    ChatWriteForbidden
-)
-from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, Message
-from pyrogram.errors import ChatAdminRequired, UserNotParticipant, ChatWriteForbidden
+import logging
 import os
-import re
+import random
+from typing import Optional, Tuple
 
+from dotenv import load_dotenv
+from hydrogram import Client, filters, idle
+from hydrogram.types import Message
+from pymongo import MongoClient
+from pymongo.collection import Collection
 
-API_ID = "14050586"
-API_HASH = "42a60d9c657b106370c79bb0a8ac560c"
-SESSION_NAME = os.environ.get("SESSION_NAME", "")
-MONGO_URL = os.environ.get("MONGO_URL", "")
+load_dotenv()
 
-
-client = Client(SESSION_NAME, API_ID, API_HASH)
-
-
-
-
-
-@client.on_message(
-    filters.command("alive", prefixes=["/", ".", "?", "-"])
-    & ~filters.private)
-async def start(client, message):
-    await message.reply_text(f"**ᴀʟᴇxᴀ ᴀɪ ᴜsᴇʀʙᴏᴛ ғᴏʀ ᴄʜᴀᴛᴛɪɴɢ ɪs ᴡᴏʀᴋɪɴɢ**")
-    
-    
-@client.on_message(
- (
-        filters.text
-        | filters.sticker
-    )
-    & ~filters.private
-    & ~filters.me
-    & ~filters.bot,
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
 )
-async def Vipai(client: Client, message: Message):
+LOGGER = logging.getLogger("vip-id-chatbot")
 
-   chatdb = MongoClient(MONGO_URL)
-   chatai = chatdb["Word"]["WordDb"]   
 
-   if not message.reply_to_message:
-       Vipdb = MongoClient(MONGO_URL)
-       Vip = Vipdb["VipDb"]["Vip"] 
-       is_Vip = Vip.find_one({"chat_id": message.chat.id})
-       if not is_Vip:
-           await client.send_chat_action(message.chat.id, "typing")
-           K = []  
-           is_chat = chatai.find({"word": message.text})  
-           k = chatai.find_one({"word": message.text})      
-           if k:               
-               for x in is_chat:
-                   K.append(x['text'])          
-               hey = random.choice(K)
-               is_text = chatai.find_one({"text": hey})
-               Yo = is_text['check']
-               if Yo == "sticker":
-                   await message.reply_sticker(f"{hey}")
-               if not Yo == "sticker":
-                   await message.reply_text(f"{hey}")
-   
-   if message.reply_to_message:  
-       Vipdb = MongoClient(MONGO_URL)
-       Vip = Vipdb["VipDb"]["Vip"] 
-       is_Vip = Vip.find_one({"chat_id": message.chat.id})    
-       getme = await client.get_me()
-       user_id = getme.id                             
-       if message.reply_to_message.from_user.id == user_id: 
-           if not is_Vip:                   
-               await client.send_chat_action(message.chat.id, "typing")
-               K = []  
-               is_chat = chatai.find({"word": message.text})
-               k = chatai.find_one({"word": message.text})      
-               if k:       
-                   for x in is_chat:
-                       K.append(x['text'])
-                   hey = random.choice(K)
-                   is_text = chatai.find_one({"text": hey})
-                   Yo = is_text['check']
-                   if Yo == "sticker":
-                       await message.reply_sticker(f"{hey}")
-                   if not Yo == "sticker":
-                       await message.reply_text(f"{hey}")
-       if not message.reply_to_message.from_user.id == user_id:          
-           if message.sticker:
-               is_chat = chatai.find_one({"word": message.reply_to_message.text, "id": message.sticker.file_unique_id})
-               if not is_chat:
-                   chatai.insert_one({"word": message.reply_to_message.text, "text": message.sticker.file_id, "check": "sticker", "id": message.sticker.file_unique_id})
-           if message.text:                 
-               is_chat = chatai.find_one({"word": message.reply_to_message.text, "text": message.text})                 
-               if not is_chat:
-                   chatai.insert_one({"word": message.reply_to_message.text, "text": message.text, "check": "none"})                                                                                                                                               
+def required_env(name: str, *fallbacks: str) -> str:
+    value = os.getenv(name)
+    if not value:
+        for fallback in fallbacks:
+            value = os.getenv(fallback)
+            if value:
+                LOGGER.warning(
+                    "%s is deprecated; please rename it to %s.",
+                    fallback,
+                    name,
+                )
+                break
+    if not value:
+        raise RuntimeError(f"Missing required environment variable: {name}")
+    return value.strip()
 
-@client.on_message(
- (
-        filters.sticker
-        | filters.text
-    )
-    & ~filters.private
-    & ~filters.me
-    & ~filters.bot,
+
+try:
+    API_ID = int(required_env("API_ID"))
+except ValueError as exc:
+    raise RuntimeError("API_ID must be a valid integer.") from exc
+
+API_HASH = required_env("API_HASH")
+SESSION_STRING = required_env("SESSION_STRING", "SESSION_NAME")
+MONGO_URL = required_env("MONGO_URL")
+
+app = Client(
+    "vip_id_chatbot",
+    api_id=API_ID,
+    api_hash=API_HASH,
+    session_string=SESSION_STRING,
 )
-async def Vipstickerai(client: Client, message: Message):
 
-   chatdb = MongoClient(MONGO_URL)
-   chatai = chatdb["Word"]["WordDb"]   
-
-   if not message.reply_to_message:
-       Vipdb = MongoClient(MONGO_URL)
-       Vip = Vipdb["VipDb"]["Vip"] 
-       is_Vip = Vip.find_one({"chat_id": message.chat.id})
-       if not is_Vip:
-           await client.send_chat_action(message.chat.id, "typing")
-           K = []  
-           is_chat = chatai.find({"word": message.sticker.file_unique_id})      
-           k = chatai.find_one({"word": message.text})      
-           if k:           
-               for x in is_chat:
-                   K.append(x['text'])
-               hey = random.choice(K)
-               is_text = chatai.find_one({"text": hey})
-               Yo = is_text['check']
-               if Yo == "text":
-                   await message.reply_text(f"{hey}")
-               if not Yo == "text":
-                   await message.reply_sticker(f"{hey}")
-   
-   if message.reply_to_message:
-       Vipdb = MongoClient(MONGO_URL)
-       Vip = Vipdb["VipDb"]["Vip"] 
-       is_Vip = Vip.find_one({"chat_id": message.chat.id})
-       getme = await client.get_me()
-       user_id = getme.id
-       if message.reply_to_message.from_user.id == user_id: 
-           if not is_Vip:                    
-               await client.send_chat_action(message.chat.id, "typing")
-               K = []  
-               is_chat = chatai.find({"word": message.text})
-               k = chatai.find_one({"word": message.text})      
-               if k:           
-                   for x in is_chat:
-                       K.append(x['text'])
-                   hey = random.choice(K)
-                   is_text = chatai.find_one({"text": hey})
-                   Yo = is_text['check']
-                   if Yo == "text":
-                       await message.reply_text(f"{hey}")
-                   if not Yo == "text":
-                       await message.reply_sticker(f"{hey}")
-       if not message.reply_to_message.from_user.id == user_id:          
-           if message.text:
-               is_chat = chatai.find_one({"word": message.reply_to_message.sticker.file_unique_id, "text": message.text})
-               if not is_chat:
-                   toggle.insert_one({"word": message.reply_to_message.sticker.file_unique_id, "text": message.text, "check": "text"})
-           if message.sticker:                 
-               is_chat = chatai.find_one({"word": message.reply_to_message.sticker.file_unique_id, "text": message.sticker.file_id})                 
-               if not is_chat:
-                   chatai.insert_one({"word": message.reply_to_message.sticker.file_unique_id, "text": message.sticker.file_id, "check": "none"})    
-              
-
-
-@client.on_message(
-    (
-        filters.text
-        | filters.sticker
-    )
-    & filters.private
-    & ~filters.me
-    & ~filters.bot,
+mongo = MongoClient(
+    MONGO_URL,
+    serverSelectionTimeoutMS=10000,
+    connectTimeoutMS=10000,
+    socketTimeoutMS=20000,
 )
-async def Vipprivate(client: Client, message: Message):
+word_collection: Collection = mongo["Word"]["WordDb"]
+vip_collection: Collection = mongo["VipDb"]["Vip"]
 
-   chatdb = MongoClient(MONGO_URL)
-   chatai = chatdb["Word"]["WordDb"]
-   if not message.reply_to_message: 
-       await client.send_chat_action(message.chat.id, "typing")
-       K = []  
-       is_chat = chatai.find({"word": message.text})                 
-       for x in is_chat:
-           K.append(x['text'])
-       hey = random.choice(K)
-       is_text = chatai.find_one({"text": hey})
-       Yo = is_text['check']
-       if Yo == "sticker":
-           await message.reply_sticker(f"{hey}")
-       if not Yo == "sticker":
-           await message.reply_text(f"{hey}")
-   if message.reply_to_message:            
-       getme = await client.get_me()
-       user_id = getme.id       
-       if message.reply_to_message.from_user.id == user_id:                    
-           await client.send_chat_action(message.chat.id, "typing")
-           K = []  
-           is_chat = chatai.find({"word": message.text})                 
-           for x in is_chat:
-               K.append(x['text'])
-           hey = random.choice(K)
-           is_text = chatai.find_one({"text": hey})
-           Yo = is_text['check']
-           if Yo == "sticker":
-               await message.reply_sticker(f"{hey}")
-           if not Yo == "sticker":
-               await message.reply_text(f"{hey}")
-                     
-@client.on_message(
- (
-        filters.sticker
-        | filters.text
-    )
-    & filters.private
-    & ~filters.me
-    & ~filters.bot,
+
+def message_key(message: Optional[Message]) -> Optional[str]:
+    if not message:
+        return None
+    if message.text:
+        return message.text.strip() or None
+    if message.sticker:
+        return message.sticker.file_unique_id
+    return None
+
+
+def message_payload(message: Message) -> Optional[Tuple[str, str]]:
+    if message.text:
+        return message.text, "text"
+    if message.sticker:
+        return message.sticker.file_id, "sticker"
+    return None
+
+
+async def send_saved_reply(client: Client, message: Message, key: str) -> None:
+    records = list(word_collection.find({"word": key}, {"text": 1, "check": 1}))
+    if not records:
+        return
+
+    record = random.choice(records)
+    value = record.get("text")
+    if not value:
+        return
+
+    if record.get("check") == "sticker":
+        await message.reply_sticker(value)
+    else:
+        await message.reply_text(value)
+
+
+async def handle_message(client: Client, message: Message) -> None:
+    key = message_key(message)
+    if not key:
+        return
+
+    is_private = message.chat.type == "private"
+    if not is_private and vip_collection.find_one({"chat_id": message.chat.id}):
+        return
+
+    if message.reply_to_message:
+        replied_user = getattr(message.reply_to_message, "from_user", None)
+        replied_user_id = getattr(replied_user, "id", None)
+
+        try:
+            me = await client.get_me()
+        except Exception:
+            LOGGER.exception("Could not identify the logged-in Telegram account.")
+            return
+
+        if replied_user_id == me.id:
+            await send_saved_reply(client, message, key)
+            return
+
+        # In groups, learn a response when someone replies to another user's message.
+        if not is_private:
+            trigger = message_key(message.reply_to_message)
+            payload = message_payload(message)
+            if trigger and payload:
+                value, kind = payload
+                word_collection.update_one(
+                    {"word": trigger, "text": value, "check": kind},
+                    {"$setOnInsert": {"word": trigger, "text": value, "check": kind}},
+                    upsert=True,
+                )
+        return
+
+    await send_saved_reply(client, message, key)
+
+
+@app.on_message(
+    (filters.text | filters.sticker)
+    & filters.incoming
+    & ~filters.bot
+    & (filters.private | filters.group)
 )
-async def Vipprivatesticker(client: Client, message: Message):
-
-   chatdb = MongoClient(MONGO_URL)
-   chatai = chatdb["Word"]["WordDb"] 
-   if not message.reply_to_message:
-       await client.send_chat_action(message.chat.id, "typing")
-       K = []  
-       is_chat = chatai.find({"word": message.sticker.file_unique_id})                 
-       for x in is_chat:
-           K.append(x['text'])
-       hey = random.choice(K)
-       is_text = chatai.find_one({"text": hey})
-       Yo = is_text['check']
-       if Yo == "text":
-           await message.reply_text(f"{hey}")
-       if not Yo == "text":
-           await message.reply_sticker(f"{hey}")
-   if message.reply_to_message:            
-       getme = await client.get_me()
-       user_id = getme.id       
-       if message.reply_to_message.from_user.id == user_id:                    
-           await client.send_chat_action(message.chat.id, "typing")
-           K = []  
-           is_chat = chatai.find({"word": message.sticker.file_unique_id})                 
-           for x in is_chat:
-               K.append(x['text'])
-           hey = random.choice(K)
-           is_text = chatai.find_one({"text": hey})
-           Yo = is_text['check']
-           if Yo == "text":
-               await message.reply_text(f"{hey}")
-           if not Yo == "text":
-               await message.reply_sticker(f"{hey}")
-               
+async def vip_chatbot(client: Client, message: Message) -> None:
+    try:
+        await client.send_chat_action(message.chat.id, "typing")
+        await handle_message(client, message)
+    except Exception:
+        LOGGER.exception(
+            "Message handler failed (chat_id=%s, message_id=%s).",
+            message.chat.id,
+            message.id,
+        )
 
 
+def main() -> None:
+    try:
+        mongo.admin.command("ping")
+        LOGGER.info("MongoDB connection successful.")
+        LOGGER.info("Starting VIP ID Chatbot...")
+        app.run()
+    finally:
+        mongo.close()
+
+
+if __name__ == "__main__":
+    main()
