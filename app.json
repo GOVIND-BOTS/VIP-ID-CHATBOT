@@ -1,26 +1,38 @@
 {
-  "name": "★★ 𝗩𝗜𝗣 𝗜𝗗-𝗖𝗛𝗔𝗧𝗕𝗢𝗧 ★★",
-  "description": "Advanced Database Backend Chatbot Based On Pyrogram Userbot",
-  "logo": "https://te.legra.ph/file/8e4b74fa5c406ff759a12.jpg",
+  "name": "VIP ID Chatbot",
+  "description": "Telegram chat-reply chatbot powered by Hydrogram and MongoDB.",
   "keywords": [
     "telegram",
-    "bot",
+    "chatbot",
     "python",
-    "pyrogram"
+    "hydrogram",
+    "mongodb"
   ],
-    "env": {
-        "SESSION_NAME": {
-            "description": " 𝐀 𝐒𝐢𝐦𝐩𝐥𝐞 𝐏𝐲𝐫𝐨𝐠𝐫𝐚𝐦 𝐒𝐭𝐫𝐢𝐧𝐠 𝐒𝐞𝐬𝐬𝐢𝐨𝐧. 𝗚𝗲𝘁 𝗜𝘁 𝗙𝗿𝗼𝗺:- t.me/VIP_STRING_ROBOT",
-            "required": true
-        },        
-        "MONGO_URL": {
-            "description": "𝐅𝐢𝐥𝐥 𝐘𝐨𝐮𝐫 𝐖𝐨𝐫𝐤𝐢𝐧𝐠 𝐌𝐨𝐧𝐠𝐨(ғᴏʀ ғᴀsᴛ ᴡᴏʀᴋ)",
-            "required": true
-        }
+  "env": {
+    "API_ID": {
+      "description": "Telegram API ID from my.telegram.org",
+      "required": true
     },
-    "addons": [
-        {
-            "plan": "heroku-postgresql"
-        }
-    ]
+    "API_HASH": {
+      "description": "Telegram API hash from my.telegram.org",
+      "required": true
+    },
+    "SESSION_STRING": {
+      "description": "Your Telegram user session string. Keep it private.",
+      "required": true
+    },
+    "SESSION_NAME": {
+      "description": "Legacy variable name; use SESSION_STRING for new deployments.",
+      "required": false
+    },
+    "MONGO_URL": {
+      "description": "MongoDB connection URI.",
+      "required": true
+    },
+    "LOG_LEVEL": {
+      "description": "Logging level (INFO, WARNING, ERROR).",
+      "value": "INFO",
+      "required": false
+    }
+  }
 }
